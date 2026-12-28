@@ -1,7 +1,10 @@
 const crypto=require('crypto');
-const {SECRET}=process.env;
-if(!SECRET) throw new Error('SECRET is missing in .env');
-const sign=d=>crypto.createHmac('sha256',SECRET).update(d).digest('base64url');
+const getSecret=()=>{
+  const s=process.env.SECRET;
+  if(!s) throw Object.assign(new Error('SECRET environment variable is missing'),{status:500});
+  return s;
+};
+const sign=d=>crypto.createHmac('sha256',getSecret()).update(d).digest('base64url');
 const makeToken=u=>{const d=Buffer.from(JSON.stringify({id:u.user_id,role:u.role,exp:Date.now()+864e5})).toString('base64url');return d+'.'+sign(d)};
 const auth=(...roles)=>(req,res,next)=>{
   const [d,s]=(req.headers.authorization||'').split('.');

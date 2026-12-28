@@ -57,7 +57,7 @@ document.addEventListener('click',e=>{
   if(cancel||pay)run(async()=>{await api(cancel?'cancel/'+cancel:'pay/'+pay,{});await refresh()})();
 });
 function start(){
-  $('login').hidden=true;$('app').hidden=$('logout').hidden=false;$('who').textContent=`${me.name} (${me.role})`;
+  $('login').hidden=true;$('app').hidden=$('logout').hidden=false;$('who').textContent=`${me.name} (${me.role})${me.demo?' · Demo Mode':''}`;
   const driver=me.role==='driver';
   ['bookBox','myBox'].forEach(i=>$(i).hidden=!driver);
   ['scanBox','utilBox','histBox'].forEach(i=>$(i).hidden=driver);

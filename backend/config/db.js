@@ -1,5 +1,6 @@
 const mysql=require('mysql2/promise'),crypto=require('crypto');
-const cfg={host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD};
+const ssl=process.env.DB_SSL==='true'?{minVersion:'TLSv1.2',rejectUnauthorized:process.env.DB_SSL_REJECT_UNAUTHORIZED!=='false'}:undefined;
+const cfg={host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,...(ssl?{ssl}:{})};
 const pool=mysql.createPool({...cfg,database:process.env.DB_NAME});
 const q=async(sql,p=[],c=pool)=>(await c.execute(sql,p))[0];
 async function tx(work){
