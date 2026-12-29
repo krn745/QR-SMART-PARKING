@@ -281,9 +281,6 @@ export function Home() {
               qrService.ts) ready to connect directly to a Python FastAPI REST backend.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild>
-                <Link to="/login">User Login</Link>
-              </Button>
               <Button asChild variant="outline">
                 <Link to="/admin/login">Admin Console</Link>
               </Button>
