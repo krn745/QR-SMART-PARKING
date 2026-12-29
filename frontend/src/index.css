@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #142D4E;
+  --color-navy-dark: #0E2038;
+  --color-navy-light: #1E4273;
+  --color-brand: #2563EB;
+  --color-brand-hover: #1D4ED8;
+  --color-surface: #F5F7FA;
+  --color-available: #16A34A;
+  --color-reserved: #D97706;
+  --color-occupied: #DC2626;
+  --color-maintenance: #64748B;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+:root {
+  --background: #F5F7FA;
+  --foreground: #142D4E;
+  --card: #FFFFFF;
+  --card-foreground: #142D4E;
+  --primary: #142D4E;
+  --primary-foreground: #FFFFFF;
+  --secondary: #2563EB;
+  --secondary-foreground: #FFFFFF;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --border: #E2E8F0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* html5-qrcode cleaner styling */
+#smartpark-qr-reader {
+  border: none !important;
+  width: 100% !important;
+}
+
+#smartpark-qr-reader video {
+  border-radius: 0.75rem;
+  width: 100% !important;
+  object-fit: cover;
+}
+
+#smartpark-qr-reader__dashboard_section_csr button {
+  background-color: #142D4E !important;
+  color: #FFFFFF !important;
+  border-radius: 0.5rem !important;
+  padding: 0.45rem 1rem !important;
+  border: none !important;
+  font-size: 0.875rem !important;
+}
