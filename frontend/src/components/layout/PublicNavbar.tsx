@@ -3,10 +3,8 @@ import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { Button } from '@/components/ui/button';
-import { useSmartPark } from '@/hooks/useSmartPark';
 
 export function PublicNavbar() {
-  const { currentUser } = useSmartPark();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
@@ -36,22 +34,12 @@ export function PublicNavbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-2.5">
-          {currentUser ? (
-            <Button asChild variant="secondary">
-              <Link to={currentUser.role === 'admin' ? '/admin' : '/dashboard'}>
-                Go to Dashboard
-              </Link>
-            </Button>
-          ) : (
-            <>
-              <Button asChild variant="ghost">
-                <Link to="/login">Login</Link>
-              </Button>
-              <Button asChild variant="default">
-                <Link to="/register">Register</Link>
-              </Button>
-            </>
-          )}
+          <Button asChild variant="ghost">
+            <Link to="/login">User Login</Link>
+          </Button>
+          <Button asChild variant="default">
+            <Link to="/register">Register</Link>
+          </Button>
         </div>
 
         <button
@@ -79,22 +67,12 @@ export function PublicNavbar() {
             ))}
           </div>
           <div className="flex flex-col gap-2 pt-2 border-t border-slate-100">
-            {currentUser ? (
-              <Button asChild variant="secondary" className="w-full">
-                <Link to={currentUser.role === 'admin' ? '/admin' : '/dashboard'}>
-                  Go to Dashboard
-                </Link>
-              </Button>
-            ) : (
-              <>
-                <Button asChild variant="outline" className="w-full">
-                  <Link to="/login" onClick={() => setMobileOpen(false)}>Login</Link>
-                </Button>
-                <Button asChild className="w-full">
-                  <Link to="/register" onClick={() => setMobileOpen(false)}>Register</Link>
-                </Button>
-              </>
-            )}
+            <Button asChild variant="outline" className="w-full">
+              <Link to="/login" onClick={() => setMobileOpen(false)}>User Login</Link>
+            </Button>
+            <Button asChild className="w-full">
+              <Link to="/register" onClick={() => setMobileOpen(false)}>Register</Link>
+            </Button>
           </div>
         </div>
       )}

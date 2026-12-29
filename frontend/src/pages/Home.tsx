@@ -277,12 +277,12 @@ export function Home() {
             </p>
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
               This frontend prototype runs cleanly with realistic sample data and modular
-              service layers (`api.ts`, `authService.ts`, `parkingService.ts`, `bookingService.ts`,
-              `qrService.ts`) ready to connect directly to a Python FastAPI REST backend.
+              service layers (api.ts, authService.ts, parkingService.ts, bookingService.ts,
+              qrService.ts) ready to connect directly to a Python FastAPI REST backend.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild>
-                <Link to="/login">Driver Login</Link>
+                <Link to="/login">User Login</Link>
               </Button>
               <Button asChild variant="outline">
                 <Link to="/admin/login">Admin Console</Link>

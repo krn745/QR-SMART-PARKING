@@ -24,7 +24,7 @@ export function PublicFooter() {
             <ul className="mt-3 space-y-2 text-sm">
               <li><a href="/#features" className="hover:text-white transition-colors">Features</a></li>
               <li><a href="/#how-it-works" className="hover:text-white transition-colors">How It Works</a></li>
-              <li><Link to="/login" className="hover:text-white transition-colors">Driver Login</Link></li>
+              <li><Link to="/login" className="hover:text-white transition-colors">User Login</Link></li>
               <li><Link to="/admin/login" className="hover:text-white transition-colors">Admin Portal</Link></li>
               <li><Link to="/register" className="hover:text-white transition-colors">Create Account</Link></li>
             </ul>

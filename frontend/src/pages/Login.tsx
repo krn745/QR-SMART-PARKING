@@ -52,7 +52,7 @@ export function Login() {
 
         <Card className="p-7 shadow-sm">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-[#142D4E]">Driver Login</h1>
+            <h1 className="text-2xl font-bold text-[#142D4E]">User Login</h1>
             <p className="mt-1 text-sm text-slate-500">
               Access your parking slots, bookings, and QR passes
             </p>

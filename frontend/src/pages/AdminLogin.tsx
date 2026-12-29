@@ -110,7 +110,7 @@ export function AdminLogin() {
           <p className="mt-5 text-center text-xs text-slate-500">
             Not an administrator?{' '}
             <Link to="/login" className="font-semibold text-[#2563EB] hover:underline">
-              Go to Driver Login
+              Go to User Login
             </Link>
           </p>
         </Card>
