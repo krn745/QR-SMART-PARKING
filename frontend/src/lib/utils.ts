@@ -1,6 +1,14 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import type { PricingSettings, VehicleType } from '@/types';
+import type { ParkingSlot, PricingSettings, VehicleType } from '@/types';
+
+export function isBikeCategory(type: VehicleType | ParkingSlot['supportedType']): boolean {
+  return type === 'Bike';
+}
+
+export function getSlotCategory(slot: Pick<ParkingSlot, 'supportedType'>): 'Car' | 'Bike' {
+  return slot.supportedType === 'Bike' ? 'Bike' : 'Car';
+}
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

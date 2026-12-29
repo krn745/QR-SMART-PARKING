@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input, Label, Select } from '@/components/ui/input';
 import { useSmartPark } from '@/hooks/useSmartPark';
+import { getSlotCategory } from '@/lib/utils';
 import type { ParkingSlot, SlotStatus, SlotZone } from '@/types';
 
 const PAGE_SIZE = 10;
@@ -21,6 +22,7 @@ const PAGE_SIZE = 10;
 export function AdminSlots() {
   const { slots, addSlot, updateSlot, setSlotStatus, toast } = useSmartPark();
   const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'Car' | 'Bike'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | SlotStatus>('all');
   const [sortBy, setSortBy] = useState<'slotNumber' | 'zone' | 'status'>('slotNumber');
   const [page, setPage] = useState(1);
@@ -37,6 +39,7 @@ export function AdminSlots() {
 
   const filtered = useMemo(() => {
     return slots
+      .filter((s) => (categoryFilter === 'all' ? true : getSlotCategory(s) === categoryFilter))
       .filter((s) => (statusFilter === 'all' ? true : s.status === statusFilter))
       .filter((s) => {
         const q = search.trim().toLowerCase();
@@ -48,7 +51,7 @@ export function AdminSlots() {
         );
       })
       .sort((a, b) => a[sortBy].localeCompare(b[sortBy]));
-  }, [slots, statusFilter, search, sortBy]);
+  }, [slots, categoryFilter, statusFilter, search, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -81,8 +84,8 @@ export function AdminSlots() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!/^[A-Z]\d{2,3}$/.test(slotNumber.trim().toUpperCase())) {
-      setError('Use format like A11, B12, or C15.');
+    if (!/^[A-Z]{1,3}\d{2,3}$/.test(slotNumber.trim().toUpperCase())) {
+      setError('Use format like A11, B12, or BK01.');
       return;
     }
     if (editing) {
@@ -139,6 +142,18 @@ export function AdminSlots() {
           />
         </div>
         <div className="flex flex-wrap gap-2.5">
+          <Select
+            className="w-36"
+            value={categoryFilter}
+            onChange={(e) => {
+              setCategoryFilter(e.target.value as 'all' | 'Car' | 'Bike');
+              setPage(1);
+            }}
+          >
+            <option value="all">Cars & Bikes</option>
+            <option value="Car">Cars Only</option>
+            <option value="Bike">Bikes Only</option>
+          </Select>
           <Select
             className="w-40"
             value={statusFilter}

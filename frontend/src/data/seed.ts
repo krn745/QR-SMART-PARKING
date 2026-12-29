@@ -70,9 +70,9 @@ export const SEED_USERS: User[] = [
 ];
 
 const ZONE_META: Record<SlotZone, { location: string; floor: string }> = {
-  A: { location: 'Zone A — Ground Level (Main Gate)', floor: 'Level G' },
-  B: { location: 'Zone B — Covered Deck (EV Wing)', floor: 'Level 1' },
-  C: { location: 'Zone C — Express Bay (East Exit)', floor: 'Level 2' },
+  A: { location: 'Zone A — Car Parking (Ground Level)', floor: 'Level G' },
+  B: { location: 'Zone B — Car & SUV Deck (Covered Wing)', floor: 'Level 1' },
+  C: { location: 'Zone C — Bike Parking (Express Bay)', floor: 'Level G' },
 };
 
 const INITIAL_SLOT_STATUS: Record<string, SlotStatus> = {
@@ -99,7 +99,7 @@ const INITIAL_SLOT_STATUS: Record<string, SlotStatus> = {
   C01: 'available',
   C02: 'available',
   C03: 'maintenance',
-  C04: 'reserved',
+  C04: 'available',
   C05: 'available',
   C06: 'occupied',
   C07: 'available',
@@ -118,14 +118,16 @@ export const SEED_SLOTS: ParkingSlot[] = (['A', 'B', 'C'] as SlotZone[]).flatMap
       zone,
       location: ZONE_META[zone].location,
       floor: ZONE_META[zone].floor,
-      supportedType: zone === 'C' && idx >= 6 ? 'Bike' : zone === 'B' && idx < 4 ? 'SUV' : 'Any',
+      supportedType: zone === 'C' ? 'Bike' : zone === 'B' && idx < 4 ? 'SUV' : 'Car',
       status: INITIAL_SLOT_STATUS[slotNumber] ?? 'available',
       notes:
         INITIAL_SLOT_STATUS[slotNumber] === 'maintenance'
           ? 'Scheduled sensor calibration & bay repainting'
-          : zone === 'B' && idx < 4
-            ? 'Wide bay suitable for SUVs'
-            : undefined,
+          : zone === 'C'
+            ? 'Dedicated two-wheeler parking bay'
+            : zone === 'B' && idx < 4
+              ? 'Wide bay suitable for SUVs & cars'
+              : 'Standard four-wheeler car bay',
     };
   })
 );
@@ -368,9 +370,9 @@ export const SEED_BOOKINGS: Booking[] = [
     vehicleId: 'veh-4',
     vehicleNumber: 'KA01EF9012',
     vehicleType: 'Car',
-    slotId: 'slot-C04',
-    slotNumber: 'C04',
-    location: ZONE_META.C.location,
+    slotId: 'slot-A10',
+    slotNumber: 'A10',
+    location: ZONE_META.A.location,
     bookingDate: today,
     arrivalTime: '13:00',
     durationHours: 2,

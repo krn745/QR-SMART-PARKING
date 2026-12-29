@@ -5,6 +5,7 @@ import {
   Bell,
   CalendarCheck,
   Car,
+  ClipboardPlus,
   CreditCard,
   LayoutDashboard,
   LogOut,
@@ -40,6 +41,7 @@ const USER_NAV: NavItem[] = [
 
 const ADMIN_NAV: NavItem[] = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
+  { label: 'Manual Data Entry', to: '/admin/manual-entry', icon: ClipboardPlus },
   { label: 'Parking Slots', to: '/admin/slots', icon: ParkingSquare },
   { label: 'QR Scanner', to: '/admin/scanner', icon: ScanLine },
   { label: 'Bookings', to: '/admin/bookings', icon: CalendarCheck },

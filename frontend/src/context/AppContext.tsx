@@ -8,16 +8,24 @@ import {
   SEED_USERS,
   SEED_VEHICLES,
 } from '@/data/seed';
-import { calculateEstimatedFee, generateQrToken, generateReference, getTodayISO } from '@/lib/utils';
+import {
+  calculateEstimatedFee,
+  generateQrToken,
+  generateReference,
+  getSlotCategory,
+  getTodayISO,
+} from '@/lib/utils';
 import type {
   AuthSession,
   Booking,
+  BookingStatus,
   NotificationItem,
   ParkingSlot,
   Payment,
   PaymentMethod,
   PricingSettings,
   SlotStatus,
+  SlotZone,
   ToastMessage,
   User,
   UserRole,
@@ -25,7 +33,7 @@ import type {
   VehicleType,
 } from '@/types';
 
-const STORAGE_KEY = 'smartpark_state_v1';
+const STORAGE_KEY = 'smartpark_state_v2';
 const SESSION_KEY = 'smartpark_session_v1';
 
 interface PersistedState {
@@ -96,6 +104,40 @@ interface CreateBookingInput {
   paymentMethod?: PaymentMethod;
 }
 
+interface ManualBookingInput {
+  driverName: string;
+  driverPhone: string;
+  vehicleNumber: string;
+  vehicleType: VehicleType;
+  slotId: string;
+  bookingDate: string;
+  arrivalTime: string;
+  durationHours: number;
+  entryStatus: Extract<BookingStatus, 'reserved' | 'active' | 'completed'>;
+  paymentMethod: PaymentMethod;
+  markPaid: boolean;
+}
+
+interface BulkSlotsInput {
+  zone: SlotZone;
+  prefix: string;
+  startNumber: number;
+  count: number;
+  location: string;
+  floor: string;
+  supportedType: 'Car' | 'Bike' | 'SUV';
+  status: SlotStatus;
+}
+
+interface CategorySlotStats {
+  total: number;
+  available: number;
+  reserved: number;
+  occupied: number;
+  maintenance: number;
+  occupancyPct: number;
+}
+
 interface AppContextValue extends PersistedState {
   session: AuthSession | null;
   currentUser: User | null;
@@ -116,11 +158,14 @@ interface AppContextValue extends PersistedState {
 
   // Slots
   addSlot: (slot: Omit<ParkingSlot, 'id'>) => { ok: boolean; error?: string };
+  addBulkSlots: (input: BulkSlotsInput) => { ok: boolean; added: number; skipped: number; error?: string };
+  clearAllSlots: () => void;
   updateSlot: (id: string, updates: Partial<Omit<ParkingSlot, 'id'>>) => void;
   setSlotStatus: (id: string, status: SlotStatus) => void;
 
   // Bookings & QR
   createBooking: (input: CreateBookingInput) => { ok: boolean; error?: string; booking?: Booking };
+  addManualBooking: (input: ManualBookingInput) => { ok: boolean; error?: string; booking?: Booking };
   cancelBooking: (bookingId: string) => { ok: boolean; error?: string };
   allowEntry: (bookingId: string) => { ok: boolean; error?: string; booking?: Booking };
   confirmExit: (bookingId: string) => { ok: boolean; error?: string; booking?: Booking };
@@ -135,14 +180,9 @@ interface AppContextValue extends PersistedState {
   resetDemoData: () => void;
 
   // Derived metrics (single source of truth)
-  slotStats: {
-    total: number;
-    available: number;
-    reserved: number;
-    occupied: number;
-    maintenance: number;
-    occupancyPct: number;
-  };
+  slotStats: CategorySlotStats;
+  carSlotStats: CategorySlotStats;
+  bikeSlotStats: CategorySlotStats;
   todayRevenue: number;
 }
 
@@ -359,6 +399,56 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [state.slots]
   );
 
+  const addBulkSlots = useCallback(
+    (input: BulkSlotsInput) => {
+      const prefix = input.prefix.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!prefix) return { ok: false, added: 0, skipped: 0, error: 'Enter a valid slot prefix (e.g., A, C, or BK).' };
+      const count = Math.max(1, Math.min(50, Math.floor(input.count)));
+      const start = Math.max(1, Math.floor(input.startNumber));
+      const existing = new Set(state.slots.map((s) => s.slotNumber.toUpperCase()));
+      const newSlots: ParkingSlot[] = [];
+      let skipped = 0;
+
+      for (let i = 0; i < count; i++) {
+        const num = String(start + i).padStart(2, '0');
+        const slotNumber = `${prefix}${num}`;
+        if (existing.has(slotNumber)) {
+          skipped++;
+          continue;
+        }
+        existing.add(slotNumber);
+        newSlots.push({
+          id: `slot-${slotNumber}-${Date.now()}-${i}`,
+          slotNumber,
+          zone: input.zone,
+          location: input.location.trim() || `Zone ${input.zone} — ${input.supportedType} Parking`,
+          floor: input.floor.trim() || 'Level G',
+          supportedType: input.supportedType,
+          status: input.status,
+          notes: `Manually created ${input.supportedType.toLowerCase()} bay`,
+        });
+      }
+
+      if (newSlots.length === 0) {
+        return { ok: false, added: 0, skipped, error: 'All generated slot numbers already exist.' };
+      }
+
+      setState((prev) => ({
+        ...prev,
+        slots: [...prev.slots, ...newSlots],
+      }));
+      return { ok: true, added: newSlots.length, skipped };
+    },
+    [state.slots]
+  );
+
+  const clearAllSlots = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      slots: [],
+    }));
+  }, []);
+
   const updateSlot = useCallback((id: string, updates: Partial<Omit<ParkingSlot, 'id'>>) => {
     setState((prev) => ({
       ...prev,
@@ -443,6 +533,98 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return { ok: true, booking };
     },
     [currentUser, state.pricing, state.slots, state.vehicles]
+  );
+
+  const addManualBooking = useCallback(
+    (input: ManualBookingInput) => {
+      const slot = state.slots.find((s) => s.id === input.slotId);
+      if (!slot) return { ok: false, error: 'Please select a valid parking slot.' };
+      if (slot.status !== 'available') {
+        return { ok: false, error: `Slot ${slot.slotNumber} is currently ${slot.status}. Choose an available slot.` };
+      }
+      const reg = input.vehicleNumber.trim().toUpperCase();
+      if (reg.length < 4) {
+        return { ok: false, error: 'Please enter a valid vehicle registration number.' };
+      }
+      if (!input.driverName.trim()) {
+        return { ok: false, error: 'Please enter driver / owner name.' };
+      }
+
+      const fee = calculateEstimatedFee(input.vehicleType, input.durationHours, state.pricing);
+      const nowIso = new Date().toISOString();
+      const bookingId = `bkg-man-${Date.now()}`;
+      const reference = generateReference('SPK');
+      const vehicleId = `veh-man-${Date.now()}`;
+      const manualUserId = currentUser?.id ?? 'usr-admin';
+
+      const nextSlotStatus: SlotStatus =
+        input.entryStatus === 'active'
+          ? 'occupied'
+          : input.entryStatus === 'reserved'
+            ? 'reserved'
+            : 'available';
+
+      const newVehicle: Vehicle = {
+        id: vehicleId,
+        userId: manualUserId,
+        registrationNumber: reg,
+        type: input.vehicleType,
+        model: input.vehicleType === 'Bike' ? 'Two-Wheeler (Manual)' : `${input.vehicleType} (Manual Entry)`,
+        color: 'N/A',
+        createdAt: nowIso,
+      };
+
+      const booking: Booking = {
+        id: bookingId,
+        reference,
+        qrToken: generateQrToken(),
+        userId: manualUserId,
+        userName: input.driverName.trim(),
+        vehicleId,
+        vehicleNumber: reg,
+        vehicleType: input.vehicleType,
+        slotId: slot.id,
+        slotNumber: slot.slotNumber,
+        location: slot.location,
+        bookingDate: input.bookingDate || getTodayISO(),
+        arrivalTime: input.arrivalTime,
+        durationHours: input.durationHours,
+        estimatedFee: fee,
+        finalFee: input.entryStatus === 'completed' ? fee : undefined,
+        entryTime: input.entryStatus === 'active' || input.entryStatus === 'completed' ? nowIso : null,
+        exitTime: input.entryStatus === 'completed' ? nowIso : null,
+        status: input.entryStatus,
+        createdAt: nowIso,
+      };
+
+      const payment: Payment = {
+        id: `pay-man-${Date.now()}`,
+        transactionId: generateReference('TXN'),
+        bookingId,
+        bookingReference: reference,
+        userId: manualUserId,
+        userName: input.driverName.trim(),
+        amount: fee,
+        method: input.paymentMethod,
+        status: input.markPaid || input.entryStatus === 'completed' ? 'paid' : 'pending',
+        paymentDate: nowIso,
+      };
+
+      setState((prev) => ({
+        ...prev,
+        vehicles: prev.vehicles.some((v) => v.registrationNumber === reg)
+          ? prev.vehicles
+          : [newVehicle, ...prev.vehicles],
+        slots: prev.slots.map((s) =>
+          s.id === slot.id ? { ...s, status: nextSlotStatus } : s
+        ),
+        bookings: [booking, ...prev.bookings],
+        payments: [payment, ...prev.payments],
+      }));
+
+      return { ok: true, booking };
+    },
+    [currentUser, state.pricing, state.slots]
   );
 
   const cancelBooking = useCallback(
@@ -592,15 +774,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [toast]);
 
-  const slotStats = useMemo(() => {
-    const total = state.slots.length;
-    const available = state.slots.filter((s) => s.status === 'available').length;
-    const reserved = state.slots.filter((s) => s.status === 'reserved').length;
-    const occupied = state.slots.filter((s) => s.status === 'occupied').length;
-    const maintenance = state.slots.filter((s) => s.status === 'maintenance').length;
+  const computeStats = (items: ParkingSlot[]): CategorySlotStats => {
+    const total = items.length;
+    const available = items.filter((s) => s.status === 'available').length;
+    const reserved = items.filter((s) => s.status === 'reserved').length;
+    const occupied = items.filter((s) => s.status === 'occupied').length;
+    const maintenance = items.filter((s) => s.status === 'maintenance').length;
     const occupancyPct = total > 0 ? Math.round(((occupied + reserved) / total) * 100) : 0;
     return { total, available, reserved, occupied, maintenance, occupancyPct };
-  }, [state.slots]);
+  };
+
+  const slotStats = useMemo(() => computeStats(state.slots), [state.slots]);
+  const carSlotStats = useMemo(
+    () => computeStats(state.slots.filter((s) => getSlotCategory(s) === 'Car')),
+    [state.slots]
+  );
+  const bikeSlotStats = useMemo(
+    () => computeStats(state.slots.filter((s) => getSlotCategory(s) === 'Bike')),
+    [state.slots]
+  );
 
   const todayRevenue = useMemo(() => {
     const todayStr = new Date().toDateString();
@@ -625,9 +817,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateVehicle,
       deleteVehicle,
       addSlot,
+      addBulkSlots,
+      clearAllSlots,
       updateSlot,
       setSlotStatus,
       createBooking,
+      addManualBooking,
       cancelBooking,
       allowEntry,
       confirmExit,
@@ -637,6 +832,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updatePricing,
       resetDemoData,
       slotStats,
+      carSlotStats,
+      bikeSlotStats,
       todayRevenue,
     }),
     [
@@ -654,9 +851,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateVehicle,
       deleteVehicle,
       addSlot,
+      addBulkSlots,
+      clearAllSlots,
       updateSlot,
       setSlotStatus,
       createBooking,
+      addManualBooking,
       cancelBooking,
       allowEntry,
       confirmExit,
@@ -666,6 +866,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updatePricing,
       resetDemoData,
       slotStats,
+      carSlotStats,
+      bikeSlotStats,
       todayRevenue,
     ]
   );

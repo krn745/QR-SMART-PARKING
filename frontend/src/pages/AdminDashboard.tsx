@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Bike,
   CalendarCheck,
+  Car,
   CheckCircle2,
+  ClipboardPlus,
   IndianRupee,
   ParkingSquare,
   ScanLine,
@@ -25,7 +28,7 @@ import { useSmartPark } from '@/hooks/useSmartPark';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
 export function AdminDashboard() {
-  const { slotStats, users, bookings, todayRevenue } = useSmartPark();
+  const { slotStats, carSlotStats, bikeSlotStats, users, bookings, todayRevenue } = useSmartPark();
   const activeBookings = bookings.filter((b) => b.status === 'active' || b.status === 'reserved').length;
   const driverCount = users.filter((u) => u.role === 'user').length;
 
@@ -33,15 +36,55 @@ export function AdminDashboard() {
     <div className="space-y-6">
       <PageHeader
         title="Admin Overview"
-        description="Real-time operational snapshot across Zones A, B, and C."
+        description="Real-time operational snapshot across Car and Bike parking zones."
         actions={
-          <Button asChild variant="secondary">
-            <Link to="/admin/scanner">
-              <ScanLine className="h-4 w-4" /> Open QR Scanner
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link to="/admin/manual-entry">
+                <ClipboardPlus className="h-4 w-4" /> Manual Data Entry
+              </Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link to="/admin/scanner">
+                <ScanLine className="h-4 w-4" /> Open QR Scanner
+              </Link>
+            </Button>
+          </>
         }
       />
+
+      {/* Car vs Bike Quick Split */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card className="p-4 flex items-center justify-between border-l-4 border-l-[#2563EB]">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+              <Car className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#142D4E]">Car & SUV Parking</p>
+              <p className="text-xs text-slate-500">
+                {carSlotStats.available} open · {carSlotStats.reserved} reserved · {carSlotStats.occupied} occupied
+              </p>
+            </div>
+          </div>
+          <span className="text-xl font-extrabold text-[#142D4E]">{carSlotStats.total}</span>
+        </Card>
+
+        <Card className="p-4 flex items-center justify-between border-l-4 border-l-[#142D4E]">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-[#142D4E]">
+              <Bike className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#142D4E]">Bike Parking</p>
+              <p className="text-xs text-slate-500">
+                {bikeSlotStats.available} open · {bikeSlotStats.reserved} reserved · {bikeSlotStats.occupied} occupied
+              </p>
+            </div>
+          </div>
+          <span className="text-xl font-extrabold text-[#142D4E]">{bikeSlotStats.total}</span>
+        </Card>
+      </div>
 
       {/* Metric cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

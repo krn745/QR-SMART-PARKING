@@ -6,6 +6,7 @@ import { useSmartPark } from '@/hooks/useSmartPark';
 import { AdminBookings } from '@/pages/AdminBookings';
 import { AdminDashboard } from '@/pages/AdminDashboard';
 import { AdminLogin } from '@/pages/AdminLogin';
+import { AdminManualEntry } from '@/pages/AdminManualEntry';
 import { AdminSettings } from '@/pages/AdminSettings';
 import { AdminSlots } from '@/pages/AdminSlots';
 import { AdminUsers } from '@/pages/AdminUsers';
@@ -59,6 +60,7 @@ function AppRoutes() {
 
       {/* Admin Dashboard */}
       <Route path="/admin" element={<ProtectedAdmin><AdminDashboard /></ProtectedAdmin>} />
+      <Route path="/admin/manual-entry" element={<ProtectedAdmin><AdminManualEntry /></ProtectedAdmin>} />
       <Route path="/admin/slots" element={<ProtectedAdmin><AdminSlots /></ProtectedAdmin>} />
       <Route path="/admin/scanner" element={<ProtectedAdmin><QRScanner /></ProtectedAdmin>} />
       <Route path="/admin/bookings" element={<ProtectedAdmin><AdminBookings /></ProtectedAdmin>} />

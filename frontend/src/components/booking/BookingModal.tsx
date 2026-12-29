@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input, Label, Select } from '@/components/ui/input';
 import { useSmartPark } from '@/hooks/useSmartPark';
-import { calculateEstimatedFee, formatCurrency, getTodayISO } from '@/lib/utils';
+import { calculateEstimatedFee, formatCurrency, getSlotCategory, getTodayISO } from '@/lib/utils';
 import type { Booking, ParkingSlot, PaymentMethod, Vehicle } from '@/types';
 
 interface BookingModalProps {
@@ -38,13 +38,18 @@ export function BookingModal({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('UPI');
   const [error, setError] = useState('');
 
+  const slotCategory = slot ? getSlotCategory(slot) : 'Car';
+  const matchingVehicles = userVehicles.filter((v) =>
+    slotCategory === 'Bike' ? v.type === 'Bike' : v.type !== 'Bike'
+  );
+
   useEffect(() => {
     if (open) {
-      setVehicleId(userVehicles[0]?.id ?? '');
+      setVehicleId(matchingVehicles[0]?.id ?? '');
       setBookingDate(getTodayISO());
       setError('');
     }
-  }, [open, userVehicles]);
+  }, [open, slotCategory, userVehicles.length]);
 
   if (!slot) return null;
 
@@ -105,27 +110,27 @@ export function BookingModal({
             </span>
           </div>
 
-          {userVehicles.length === 0 ? (
+          {matchingVehicles.length === 0 ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-              <p className="font-medium">No vehicle registered yet.</p>
+              <p className="font-medium">No {slotCategory.toLowerCase()} vehicle registered yet.</p>
               <p className="mt-1 text-xs text-amber-700">
-                Add a vehicle first so we can link it to your parking pass.
+                Add a {slotCategory === 'Bike' ? 'Bike' : 'Car or SUV'} first so we can link it to slot {slot.slotNumber}.
               </p>
               <Button asChild size="sm" variant="outline" className="mt-3">
                 <Link to="/vehicles" onClick={() => onOpenChange(false)}>
-                  <PlusCircle className="h-3.5 w-3.5" /> Add Vehicle
+                  <PlusCircle className="h-3.5 w-3.5" /> Add {slotCategory}
                 </Link>
               </Button>
             </div>
           ) : (
             <div className="space-y-1.5">
-              <Label htmlFor="booking-vehicle">Select Vehicle</Label>
+              <Label htmlFor="booking-vehicle">Select {slotCategory}</Label>
               <Select
                 id="booking-vehicle"
                 value={vehicleId}
                 onChange={(e) => setVehicleId(e.target.value)}
               >
-                {userVehicles.map((v) => (
+                {matchingVehicles.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.registrationNumber} — {v.model} ({v.type})
                   </option>
@@ -211,7 +216,7 @@ export function BookingModal({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="secondary" disabled={userVehicles.length === 0}>
+            <Button type="submit" variant="secondary" disabled={matchingVehicles.length === 0}>
               Confirm Booking
             </Button>
           </DialogFooter>
